@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hội Nhậu Chốt Kèo - Firebase Edition</title>
+    <style>
+        /* CSS cho giao diện thêm "đô" */
+        :root { --main: #e67e22; --dark: #d35400; --bg: #fdf2e9; }
+        body { background: var(--bg); font-family: sans-serif; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; width: 100%; max-width: 400px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-top: 8px solid var(--main); }
+        h1 { color: var(--dark); text-align: center; margin-bottom: 20px; }
+        input, select, button { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px; border: 1px solid #ddd; box-sizing: border-box; font-size: 16px; }
+        button { background: var(--main); color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: var(--dark); }
+        hr { border: 0; border-top: 1px solid #eee; margin: 20px 0; }
+        .member-item { background: #fff9f4; padding: 10px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid var(--main); }
+        .m-name { font-weight: bold; color: var(--dark); }
+        .m-note { font-size: 13px; color: #7f8c8d; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🍻 ĐI NHẬU KHÔNG?</h1>
+    <form id="beerForm">
+        <input type="text" id="name" placeholder="Tên đại hiệp..." required>
+        <select id="level">
+            <option>Sương sương (3-5 lon)</option>
+            <option>Bất bại (Thùng trở lên)</option>
+            <option>Chỉ phá mồi</option>
+        </select>
+        <input type="text" id="note" placeholder="Lời nhắn (VD: Có xe đưa về)">
+        <button type="submit" id="btnSubmit">CHỐT KÈO LUÔN</button>
+    </form>
+
+    <hr>
+    <h3>Danh sách báo danh (<span id="count">0</span>)</h3>
+    <div id="memberList">Đang tải...</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // Firebase config của bạn
+    const firebaseConfig = {
+        apiKey: "AIzaSyDtwQeujQNc9pP_HsGjd5iF51WAlv_OaBY",
+        authDomain: "chonngay-bc2ef.firebaseapp.com",
+        projectId: "chonngay-bc2ef",
+        storageBucket: "chonngay-bc2ef.firebasestorage.app",
+        messagingSenderId: "326020235650",
+        appId: "1:326020235650:web:17b0f32a3ebc0a28fd4f9b",
+        measurementId: "G-NJ0959QNGS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, "danh_sach_nhau");
+
+    // 1. Gửi dữ liệu lên Firestore
+    const form = document.getElementById('beerForm');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmit');
+        btn.disabled = true;
+        btn.innerText = "Đang gửi...";
+
+        try {
+            await addDoc(colRef, {
+                name: document.getElementById('name').value,
+                level: document.getElementById('level').value,
+                note: document.getElementById('note').value,
+                createdAt: new Date()
+            });
+            form.reset();
+        } catch (err) {
+            alert("Lỗi rồi: " + err.message);
+        }
+        btn.disabled = false;
+        btn.innerText = "CHỐT KÈO LUÔN";
+    });
+
+    // 2. Lấy dữ liệu Real-time (Ai đăng ký là thấy liền)
+    const q = query(colRef, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+        const listDiv = document.getElementById('memberList');
+        const countSpan = document.getElementById('count');
+        listDiv.innerHTML = "";
+        countSpan.innerText = snapshot.size;
+
+        snapshot.forEach((doc) => {
+            const data = doc.data();
+            const div = document.createElement('div');
+            div.className = "member-item";
+            div.innerHTML = `
+                <div class="m-name">${data.name}</div>
+                <div style="font-size:14px">Đô: ${data.level}</div>
+                <div class="m-note">"${data.note || 'Không nhắn gì'}"</div>
+            `;
+            listDiv.appendChild(div);
+        });
+    });
+</script>
+
+</body>
+</html>
